@@ -29,21 +29,23 @@ class TeamController extends Controller
                 ];
             });
 
-        $shortUrls = ShortUrl::query()
-            ->with(['user', 'company'])
+        $companyShortUrls = ShortUrl::query()
+            ->with(['user'])
             ->visibleTo($admin)
             ->latest()
-            ->paginate(10, ['*'], 'urls_page');
+            ->paginate(10, ['*'], 'company_urls_page');
 
         return view('team.index', [
             'members' => $members,
-            'shortUrls' => $shortUrls,
+            'companyShortUrls' => $companyShortUrls,
         ]);
     }
 
     public function create(): View
     {
-        return view('team.create');
+        return view('team.create', [
+            'roles' => UserRole::invitableByAdmin(),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -53,6 +55,7 @@ class TeamController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
             'role' => ['required', 'in:'.implode(',', array_map(
                 fn (UserRole $role) => $role->value,
                 UserRole::invitableByAdmin()
@@ -62,19 +65,19 @@ class TeamController extends Controller
         $role = UserRole::from($validated['role']);
 
         if (! $admin->canInviteInOwnCompany($role)) {
-            abort(403, 'Admin cannot invite another Admin in their own company.');
+            abort(403, 'This role cannot be invited.');
         }
 
         User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'password' => Hash::make('password'),
+            'password' => Hash::make($validated['password']),
             'role' => $role,
             'company_id' => $admin->company_id,
         ]);
 
         return redirect()
             ->route('team.index')
-            ->with('success', 'Team member invited successfully as Member. Default password is "password".');
+            ->with('success', 'Team member invited successfully.');
     }
 }

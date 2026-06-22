@@ -49,27 +49,31 @@ class UrlShortenerTest extends TestCase
         ]);
     }
 
-    public function test_admin_cannot_create_short_urls(): void
+    public function test_admin_can_create_short_urls(): void
     {
         $response = $this->actingAs($this->admin)->post(route('short-urls.store'), [
             'long_url' => 'https://example.com/admin-test',
         ]);
 
-        $response->assertForbidden();
-        $this->assertDatabaseMissing('short_urls', [
+        $response->assertRedirect(route('team.index'));
+        $this->assertDatabaseHas('short_urls', [
             'long_url' => 'https://example.com/admin-test',
+            'user_id' => $this->admin->id,
+            'company_id' => $this->companyA->id,
         ]);
     }
 
-    public function test_member_cannot_create_short_urls(): void
+    public function test_member_can_create_short_urls(): void
     {
         $response = $this->actingAs($this->member)->post(route('short-urls.store'), [
             'long_url' => 'https://example.com/member-test',
         ]);
 
-        $response->assertForbidden();
-        $this->assertDatabaseMissing('short_urls', [
+        $response->assertRedirect(route('short-urls.index'));
+        $this->assertDatabaseHas('short_urls', [
             'long_url' => 'https://example.com/member-test',
+            'user_id' => $this->member->id,
+            'company_id' => $this->companyA->id,
         ]);
     }
 
@@ -85,21 +89,21 @@ class UrlShortenerTest extends TestCase
         ]);
     }
 
-    public function test_admin_only_sees_short_urls_not_created_in_own_company(): void
+    public function test_admin_only_sees_own_company_short_urls(): void
     {
         $ownCompanyUrl = ShortUrl::factory()->create([
-            'user_id' => $this->sales->id,
+            'user_id' => $this->admin->id,
             'company_id' => $this->companyA->id,
             'long_url' => 'https://example.com/own-company',
             'code' => 'owncomp1',
         ]);
 
-        $otherCompanySales = User::factory()->sales()->create([
+        $otherCompanyAdmin = User::factory()->admin()->create([
             'company_id' => $this->companyB->id,
         ]);
 
         $otherCompanyUrl = ShortUrl::factory()->create([
-            'user_id' => $otherCompanySales->id,
+            'user_id' => $otherCompanyAdmin->id,
             'company_id' => $this->companyB->id,
             'long_url' => 'https://example.com/other-company',
             'code' => 'otherco1',
@@ -108,11 +112,15 @@ class UrlShortenerTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('team.index'));
 
         $response->assertOk();
-        $response->assertSee($otherCompanyUrl->long_url);
-        $response->assertDontSee($ownCompanyUrl->long_url);
+        $response->assertSee($ownCompanyUrl->long_url);
+        $response->assertDontSee($otherCompanyUrl->long_url);
+
+        $visibleUrls = ShortUrl::query()->visibleTo($this->admin)->pluck('id');
+        $this->assertTrue($visibleUrls->contains($ownCompanyUrl->id));
+        $this->assertFalse($visibleUrls->contains($otherCompanyUrl->id));
     }
 
-    public function test_member_only_sees_short_urls_not_created_by_themselves(): void
+    public function test_member_sees_own_company_short_urls(): void
     {
         $memberUrl = ShortUrl::factory()->create([
             'user_id' => $this->member->id,
@@ -122,23 +130,31 @@ class UrlShortenerTest extends TestCase
         ]);
 
         $otherUserUrl = ShortUrl::factory()->create([
-            'user_id' => $this->sales->id,
+            'user_id' => $this->admin->id,
             'company_id' => $this->companyA->id,
-            'long_url' => 'https://example.com/sales-created',
-            'code' => 'sales001',
+            'long_url' => 'https://example.com/admin-created',
+            'code' => 'admin001',
+        ]);
+
+        $otherCompanyUrl = ShortUrl::factory()->create([
+            'user_id' => User::factory()->admin()->create(['company_id' => $this->companyB->id])->id,
+            'company_id' => $this->companyB->id,
+            'long_url' => 'https://example.com/other-company',
+            'code' => 'otherco2',
         ]);
 
         $response = $this->actingAs($this->member)->get(route('short-urls.index'));
 
         $response->assertOk();
+        $response->assertSee($memberUrl->long_url);
         $response->assertSee($otherUserUrl->long_url);
-        $response->assertDontSee($memberUrl->long_url);
+        $response->assertDontSee($otherCompanyUrl->long_url);
     }
 
     public function test_short_urls_are_not_publicly_resolvable(): void
     {
         $shortUrl = ShortUrl::factory()->create([
-            'user_id' => $this->sales->id,
+            'user_id' => $this->admin->id,
             'company_id' => $this->companyA->id,
             'long_url' => 'https://example.com/protected',
             'code' => 'protected',
@@ -152,7 +168,7 @@ class UrlShortenerTest extends TestCase
     public function test_authenticated_users_can_resolve_short_urls_and_redirect(): void
     {
         $shortUrl = ShortUrl::factory()->create([
-            'user_id' => $this->sales->id,
+            'user_id' => $this->admin->id,
             'company_id' => $this->companyA->id,
             'long_url' => 'https://example.com/target',
             'code' => 'redirect',
@@ -164,18 +180,27 @@ class UrlShortenerTest extends TestCase
         $this->assertEquals(1, $shortUrl->fresh()->hits);
     }
 
-    public function test_super_admin_cannot_see_global_short_url_list(): void
+    public function test_super_admin_can_see_all_short_urls(): void
     {
-        ShortUrl::factory()->create([
-            'user_id' => $this->sales->id,
+        $urlA = ShortUrl::factory()->create([
+            'user_id' => $this->admin->id,
             'company_id' => $this->companyA->id,
-            'long_url' => 'https://example.com/hidden-from-superadmin',
-            'code' => 'hidden001',
+            'long_url' => 'https://example.com/company-a-url',
+            'code' => 'compa001',
         ]);
 
-        $response = $this->actingAs($this->superAdmin)->get(route('short-urls.index'));
+        $urlB = ShortUrl::factory()->create([
+            'user_id' => User::factory()->admin()->create(['company_id' => $this->companyB->id])->id,
+            'company_id' => $this->companyB->id,
+            'long_url' => 'https://example.com/company-b-url',
+            'code' => 'compb001',
+        ]);
 
-        $response->assertForbidden();
+        $response = $this->actingAs($this->superAdmin)->get(route('clients.index'));
+
+        $response->assertOk();
+        $response->assertSee($urlA->long_url);
+        $response->assertSee($urlB->long_url);
     }
 
     public function test_super_admin_invites_new_client_as_admin(): void
@@ -184,6 +209,8 @@ class UrlShortenerTest extends TestCase
             'company_name' => 'New Client Co',
             'name' => 'New Admin',
             'email' => 'newadmin@example.com',
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
         ]);
 
         $response->assertRedirect(route('clients.index'));
@@ -200,6 +227,8 @@ class UrlShortenerTest extends TestCase
             'name' => 'New Member',
             'email' => 'newmember@example.com',
             'role' => UserRole::Member->value,
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
         ]);
 
         $response->assertRedirect(route('team.index'));
@@ -210,28 +239,20 @@ class UrlShortenerTest extends TestCase
         ]);
     }
 
-    public function test_admin_cannot_invite_admin(): void
+    public function test_admin_can_invite_admin(): void
     {
         $response = $this->actingAs($this->admin)->post(route('team.store'), [
             'name' => 'Another Admin',
             'email' => 'another-admin@example.com',
             'role' => UserRole::Admin->value,
+            'password' => 'secret123',
+            'password_confirmation' => 'secret123',
         ]);
 
-        $response->assertSessionHasErrors('role');
-        $this->assertDatabaseMissing('users', ['email' => 'another-admin@example.com']);
-    }
-
-    public function test_sales_can_create_short_urls(): void
-    {
-        $response = $this->actingAs($this->sales)->post(route('short-urls.store'), [
-            'long_url' => 'https://example.com/sales-created-url',
-        ]);
-
-        $response->assertRedirect(route('short-urls.index'));
-        $this->assertDatabaseHas('short_urls', [
-            'long_url' => 'https://example.com/sales-created-url',
-            'user_id' => $this->sales->id,
+        $response->assertRedirect(route('team.index'));
+        $this->assertDatabaseHas('users', [
+            'email' => 'another-admin@example.com',
+            'role' => UserRole::Admin->value,
             'company_id' => $this->companyA->id,
         ]);
     }

@@ -1,6 +1,6 @@
 # Sunbank URL Shortener
 
-A multi-company URL shortener built with Laravel. Each company has **Admin** and **Member** users (invited via the UI). The system also defines **Sales** and **Manager** roles (required by the assignment); only those roles can create short URLs. Short URL redirects require authentication and are not publicly accessible.
+A multi-company URL shortener built with Laravel. Each company has **Admin** and **Member** users. **Admin** and **Member** can generate short URLs. **SuperAdmin** manages clients but cannot create URLs or view all company URLs. Short URL redirects require authentication.
 
 ## Requirements
 
@@ -91,17 +91,17 @@ Tests use an in-memory SQLite database automatically (see `phpunit.xml`).
 
 | Role        | Create Short URLs | View Short URLs                    | Invite Users                    |
 |-------------|-------------------|------------------------------------|---------------------------------|
-| SuperAdmin  | No                | No global list                     | New client company → **Admin**  |
-| Admin       | No                | URLs **not** in own company        | **Member** only                 |
-| Member      | No                | URLs **not** created by themselves | No                            |
-| Sales       | Yes               | URLs in own company                | No (not shown in invite UI)     |
-| Manager     | Yes               | URLs in own company                | No (not shown in invite UI)     |
+| SuperAdmin  | No                | **All URLs (every company)**       | New client company → **Admin**  |
+| Admin       | **Yes**           | **Own company URLs only**          | **Admin** or **Member**         |
+| Member      | **Yes**           | **Own company URLs only**          | No                              |
+| Sales       | No                | URLs in own company                | No                              |
+| Manager     | No                | URLs in own company                | No                              |
 
 ## Typical Workflow
 
 1. Log in as **SuperAdmin** and invite a new client (creates company + **Admin** user).
-2. Log in as **Admin** and invite **Member** team members.
-3. **Sales** or **Manager** users (created manually or via factory/seeder for testing) generate short URLs.
+2. Log in as **Admin** and invite **Member** (or Admin) team members.
+3. **Admin** or **Member** users click **Generate Short URL** to create links.
 4. Authenticated users can open `/s/{code}` to redirect; guests are sent to login.
 
 Invited users receive the default password `password` (change in production).

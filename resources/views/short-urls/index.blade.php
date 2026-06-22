@@ -3,9 +3,16 @@
 @section('heading', 'Short URLs')
 
 @section('content')
-    @if($canCreate)
-        <p><a href="{{ route('short-urls.create') }}">Generate Short URL</a></p>
-    @endif
+    <div class="actions">
+        @if($canCreate)
+            <a href="{{ route('short-urls.create') }}" class="btn btn-primary">+ Generate Short URL</a>
+        @endif
+    </div>
 
-    @include('short-urls.partials.table', ['shortUrls' => $shortUrls])
+    <div class="panel">
+        @include('short-urls.partials.table', [
+            'shortUrls' => $shortUrls,
+            'showClientColumn' => false,
+        ])
+    </div>
 @endsection

@@ -3,31 +3,48 @@
 @section('heading', 'Invite Team Member')
 
 @section('content')
-    <p><a href="{{ route('team.index') }}">&larr; Back to Team</a></p>
+    <div class="actions">
+        <a href="{{ route('team.index') }}" class="btn">&larr; Back to Team</a>
+    </div>
 
-    <form method="POST" action="{{ route('team.store') }}">
-        @csrf
+    <div class="panel">
+        <p class="form-note">Select whether the invited user should be an <strong>Admin</strong> or <strong>Member</strong>.</p>
 
-        <div>
-            <label for="name">Name</label><br>
-            <input type="text" id="name" name="name" value="{{ old('name') }}" required>
-        </div>
-        <br>
+        <form method="POST" action="{{ route('team.store') }}">
+            @csrf
 
-        <div>
-            <label for="email">Email</label><br>
-            <input type="email" id="email" name="email" value="{{ old('email') }}" required>
-        </div>
-        <br>
+            <div class="form-group">
+                <label for="name">Name</label>
+                <input type="text" id="name" name="name" value="{{ old('name') }}" required>
+            </div>
 
-        <div>
-            <label for="role">Role</label><br>
-            <select id="role" name="role" required>
-                <option value="member" @selected(old('role', 'member') === 'member')>Member</option>
-            </select>
-        </div>
-        <br>
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" value="{{ old('email') }}" required>
+            </div>
 
-        <button type="submit">Send Invitation</button>
-    </form>
+            <div class="form-group">
+                <label for="role">Role</label>
+                <select id="role" name="role" required>
+                    @foreach($roles as $role)
+                        <option value="{{ $role->value }}" @selected(old('role', 'member') === $role->value)>
+                            {{ $role->label() }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password_confirmation">Confirm Password</label>
+                <input type="password" id="password_confirmation" name="password_confirmation" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Send Invitation</button>
+        </form>
+    </div>
 @endsection

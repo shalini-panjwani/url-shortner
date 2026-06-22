@@ -30,7 +30,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/invite', [TeamController::class, 'store'])->name('store');
     });
 
-    Route::middleware('role:member,sales,manager')->prefix('short-urls')->name('short-urls.')->group(function () {
+    Route::middleware('role:admin,member,sales,manager')->prefix('short-urls')->name('short-urls.')->group(function () {
         Route::get('/', [ShortUrlController::class, 'index'])->name('index');
         Route::get('/create', [ShortUrlController::class, 'create'])->name('create');
         Route::post('/', [ShortUrlController::class, 'store'])->name('store');

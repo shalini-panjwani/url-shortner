@@ -45,12 +45,12 @@ class User extends Authenticatable
 
     public function canCreateShortUrls(): bool
     {
-        return in_array($this->role, [UserRole::Sales, UserRole::Manager], true);
+        return in_array($this->role, [UserRole::Admin, UserRole::Member], true);
     }
 
     public function canViewShortUrlList(): bool
     {
-        return $this->role !== UserRole::SuperAdmin;
+        return true;
     }
 
     public function canInviteForNewCompany(UserRole $role): bool

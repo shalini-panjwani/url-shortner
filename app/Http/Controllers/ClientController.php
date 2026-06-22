@@ -20,7 +20,12 @@ class ClientController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('clients.index', compact('clients'));
+        $shortUrls = \App\Models\ShortUrl::query()
+            ->with(['user', 'company'])
+            ->latest()
+            ->paginate(10, ['*'], 'urls_page');
+
+        return view('clients.index', compact('clients', 'shortUrls'));
     }
 
     public function create(): View
@@ -34,6 +39,7 @@ class ClientController extends Controller
             'company_name' => ['required', 'string', 'max:255'],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
         $role = UserRole::superAdminNewClientRole();
@@ -43,13 +49,13 @@ class ClientController extends Controller
         User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'password' => Hash::make('password'),
+            'password' => Hash::make($validated['password']),
             'role' => $role,
             'company_id' => $company->id,
         ]);
 
         return redirect()
             ->route('clients.index')
-            ->with('success', 'Client invited successfully as Admin. Default password is "password".');
+            ->with('success', 'Client invited successfully as Admin.');
     }
 }

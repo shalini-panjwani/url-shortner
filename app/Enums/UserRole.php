@@ -21,21 +21,16 @@ enum UserRole: string
         };
     }
 
-    /**
-     * Role assigned when SuperAdmin invites a new client company.
-     */
     public static function superAdminNewClientRole(): self
     {
         return self::Admin;
     }
 
     /**
-     * Roles an Admin may assign when inviting into their own company.
-     *
      * @return list<self>
      */
     public static function invitableByAdmin(): array
     {
-        return [self::Member];
+        return [self::Admin, self::Member];
     }
 }

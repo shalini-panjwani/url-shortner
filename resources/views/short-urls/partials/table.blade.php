@@ -1,10 +1,15 @@
-<table border="1" cellpadding="8" cellspacing="0">
+@php
+    $showClientColumn = $showClientColumn ?? (auth()->user()->role === \App\Enums\UserRole::Admin);
+    $columnCount = $showClientColumn ? 6 : 5;
+@endphp
+
+<table>
     <thead>
         <tr>
             <th>Short URL</th>
             <th>Long URL</th>
             <th>Hits</th>
-            @if(auth()->user()->role === \App\Enums\UserRole::Admin)
+            @if($showClientColumn)
                 <th>Client</th>
             @endif
             <th>Created By</th>
@@ -21,7 +26,7 @@
                 </td>
                 <td>{{ $shortUrl->long_url }}</td>
                 <td>{{ $shortUrl->hits }}</td>
-                @if(auth()->user()->role === \App\Enums\UserRole::Admin)
+                @if($showClientColumn)
                     <td>{{ $shortUrl->company->name }}</td>
                 @endif
                 <td>{{ $shortUrl->user->name }}</td>
@@ -29,12 +34,12 @@
             </tr>
         @empty
             <tr>
-                <td colspan="{{ auth()->user()->role === \App\Enums\UserRole::Admin ? 6 : 5 }}">No short URLs found.</td>
+                <td colspan="{{ $columnCount }}">No short URLs found.</td>
             </tr>
         @endforelse
     </tbody>
 </table>
 
 @if(method_exists($shortUrls, 'links'))
-    {{ $shortUrls->links() }}
+    <div style="margin-top:12px;">{{ $shortUrls->links() }}</div>
 @endif

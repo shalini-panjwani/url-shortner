@@ -35,10 +35,8 @@ class ShortUrl extends Model
     public function scopeVisibleTo(Builder $query, User $viewer): Builder
     {
         return match ($viewer->role) {
-            UserRole::SuperAdmin => $query->whereRaw('0 = 1'),
-            UserRole::Admin => $query->where('company_id', '!=', $viewer->company_id),
-            UserRole::Member => $query->where('user_id', '!=', $viewer->id),
-            UserRole::Sales, UserRole::Manager => $query->where('company_id', $viewer->company_id),
+            UserRole::SuperAdmin => $query,
+            UserRole::Admin, UserRole::Member, UserRole::Sales, UserRole::Manager => $query->where('company_id', $viewer->company_id),
         };
     }
 }

@@ -28,7 +28,7 @@ class ShortUrlController extends Controller
             ->with(['user', 'company'])
             ->visibleTo($user)
             ->latest()
-            ->paginate(10);
+            ->paginate(10, ['*'], 'urls_page');
 
         return view('short-urls.index', [
             'shortUrls' => $shortUrls,
@@ -65,8 +65,12 @@ class ShortUrlController extends Controller
             $user->company_id
         );
 
+        $redirectRoute = $user->role === UserRole::Admin
+            ? 'team.index'
+            : 'short-urls.index';
+
         return redirect()
-            ->route('short-urls.index')
+            ->route($redirectRoute)
             ->with('success', 'Short URL created successfully.');
     }
 
